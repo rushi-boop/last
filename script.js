@@ -5,7 +5,7 @@ const hearts = document.getElementById("hearts");
 
 const yesBtn = document.getElementById("yesBtn");
 const noBtn = document.getElementById("noBtn");
-const answers = document.getElementById("answers");
+const answers = document.querySelector(".answers");
 
 const response = document.getElementById("response");
 const goodbye = document.getElementById("goodbyeMessage");
@@ -14,42 +14,39 @@ const music = document.getElementById("bgMusic");
 const musicBtn = document.getElementById("musicBtn");
 
 let currentPage = 0;
+let noClicks = 0;
 let responseSent = false;
 
-// ===== EMAILJS INITIALIZATION =====
+// ===== EMAILJS =====
 
 emailjs.init({
   publicKey: "jnHOmMw3klq3UEJ-r"
 });
-
-// ===== SEND EMAIL NOTIFICATION =====
 
 async function sendNotification(choice) {
   if (responseSent) return;
 
   responseSent = true;
 
-  const templateParams = {
-    choice: choice,
-    time: new Date().toLocaleString("en-IN")
-  };
-
   try {
     await emailjs.send(
       "service_kdkyk39",
       "template_auik6b5",
-      templateParams
+      {
+        choice: choice,
+        time: new Date().toLocaleString("en-IN")
+      }
     );
 
-    console.log("Response email sent successfully.");
+    console.log("Email sent successfully");
 
   } catch (error) {
     responseSent = false;
-    console.error("Email sending failed:", error);
+    console.error("Email failed:", error);
   }
 }
 
-// ===== BACKGROUND MUSIC =====
+// ===== MUSIC =====
 
 async function startMusic() {
   try {
@@ -75,6 +72,7 @@ function showPage(index) {
   if (index < 0 || index >= pages.length) return;
 
   pages[currentPage].classList.remove("active");
+
   currentPage = index;
   pages[currentPage].classList.add("active");
 
@@ -87,16 +85,12 @@ function showPage(index) {
   });
 }
 
-// NEXT BUTTONS
-
 document.querySelectorAll("[data-next]").forEach(button => {
   button.addEventListener("click", () => {
     startMusic();
     showPage(currentPage + 1);
   });
 });
-
-// BACK BUTTONS
 
 document.querySelectorAll(".back").forEach(button => {
   button.addEventListener("click", () => {
@@ -124,9 +118,7 @@ function createHeart() {
 
   hearts.appendChild(heart);
 
-  setTimeout(() => {
-    heart.remove();
-  }, 9000);
+  setTimeout(() => heart.remove(), 9000);
 }
 
 setInterval(createHeart, 450);
@@ -139,41 +131,76 @@ yesBtn.addEventListener("click", async () => {
   yesBtn.disabled = true;
   noBtn.disabled = true;
 
+  response.textContent =
+    "Thank you for giving me a chance ❤️";
+
   showPage(pages.length - 1);
 
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 25; i++) {
     setTimeout(createHeart, i * 100);
   }
 
   await sendNotification("YES");
 });
 
-// ===== NO BUTTON =====
+// ===== NO BUTTON MOVEMENT =====
 
 noBtn.addEventListener("click", async () => {
   if (responseSent) return;
 
-  yesBtn.disabled = true;
-  noBtn.disabled = true;
+  noClicks++;
 
-  goodbye.classList.add("show");
+  if (noClicks <= 4) {
+    response.textContent = "Take your time ♡";
 
-  response.textContent =
-    "Thank you for being honest. I respect your choice.";
+    const maxLeft = Math.max(
+      0,
+      answers.clientWidth - noBtn.offsetWidth
+    );
 
-  await sendNotification("NO");
+    const maxTop = Math.max(
+      0,
+      answers.clientHeight - noBtn.offsetHeight
+    );
+
+    noBtn.style.position = "absolute";
+
+    noBtn.style.left =
+      Math.random() * maxLeft + "px";
+
+    noBtn.style.top =
+      Math.random() * maxTop + "px";
+
+  } else {
+    yesBtn.disabled = true;
+    noBtn.disabled = true;
+
+    response.textContent =
+      "Thank you for being honest ♡";
+
+    goodbye.classList.add("show");
+
+    await sendNotification("NO");
+  }
 });
 
-// ===== RESTART WEBSITE =====
+// ===== RESTART =====
 
 document.getElementById("restartBtn")
   .addEventListener("click", () => {
+    noClicks = 0;
+    responseSent = false;
 
-    noBtn.disabled = false;
     yesBtn.disabled = false;
+    noBtn.disabled = false;
+
+    noBtn.style.position = "";
+    noBtn.style.left = "";
+    noBtn.style.top = "";
 
     goodbye.classList.remove("show");
     response.textContent = "";
 
     showPage(0);
   });
+
