@@ -437,3 +437,11 @@ button:active {
     transition-duration: .01ms !important;
   }
 }
+.answers {
+    position: relative;
+    min-height: 180px;
+}
+
+#noBtn {
+    transition: left 0.25s ease, top 0.25s ease;
+}
